@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nosso Livro de Aventuras 🎈</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            touch-action: none;
+        }
+        .serif-title {
+            font-family: 'Cinzel', serif;
+        }
+        .glass-panel {
+            background: rgba(18, 17, 19, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .book-container {
+            perspective: 1500px;
+        }
+        .book-spine {
+            box-shadow: inset 10px 0 15px -10px rgba(0,0,0,0.6), inset -10px 0 15px -10px rgba(0,0,0,0.6);
+            background: linear-gradient(90deg, rgba(0,0,0,0.25) 0%, rgba(255,255,255,0.1) 50%, rgba(0,0,0,0.25) 100%);
+        }
+        .page-paper {
+            background-color: #f6efe2;
+            background-image: radial-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 0);
+            background-size: 20px 20px;
+            box-shadow: inset 0 0 40px rgba(139, 90, 43, 0.15), 0 10px 25px rgba(0,0,0,0.4);
+            border: 1px solid rgba(0,0,0,0.08);
+        }
+        .handwritten {
+            font-family: 'Caveat', cursive;
+        }
+        .polaroid-frame {
+            background: #fbfbf9;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        .polaroid-frame:hover {
+            transform: translateY(-4px) rotate(1deg) scale(1.02);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.35);
+        }
+    </style>
+</head>
+<body class="bg-[#0b0a0c] text-[#eae6df] h-screen w-screen relative">
+
+    <div id="loader" class="fixed inset-0 z-50 bg-[#0d0c0e] flex flex-col items-center justify-center p-6 text-center transition-opacity duration-700">
+        <div class="max-w-md">
+            <h1 class="serif-title text-3xl md:text-4xl mb-2 text-amber-100/90 tracking-wider">Nossa Aventura</h1>
+            <p class="text-xs text-amber-200/40 uppercase tracking-[0.2em] mb-12">Um presente do Dalton</p>
+            
+            <div class="relative w-36 h-36 mx-auto mb-12 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full border-2 border-dashed border-amber-500/20 animate-spin" style="animation-duration: 15s;"></div>
+                <div class="absolute w-28 h-28 rounded-full border border-amber-500/30 bg-zinc-950 flex items-center justify-center animate-spin" style="animation-duration: 6s;">
+                    <div class="w-10 h-10 rounded-full bg-amber-600/10 border-2 border-amber-600/30"></div>
+                </div>
+                <i class="fa-solid fa-house-chimney-window text-2xl text-amber-500/80 absolute animate-pulse"></i>
+            </div>
+            
+            <button id="btn-start" class="px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-neutral-950 font-semibold rounded-full shadow-lg transition-all duration-300 text-xs tracking-wider uppercase active:scale-95">
+                Entrar no Cenário
+            </button>
+            <p class="text-[10px] text-amber-200/30 mt-5"><i class="fa-solid fa-volume-high mr-1"></i> Aumente o som do celular antes de entrar</p>
+        </div>
+    </div>
+
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[92%] max-w-4xl z-30 glass-panel rounded-2xl p-3.5 flex flex-col md:flex-row gap-4 justify-between items-center shadow-2xl transition-all duration-300">
+        
+        <div class="flex items-center gap-3 w-full md:w-auto">
+            <div class="relative flex items-center justify-center shrink-0">
+                <span id="pulse-indicator" class="absolute w-2 h-2 rounded-full bg-amber-500"></span>
+                <span class="w-8 h-8 rounded-full border border-amber-500/20 bg-black/40 flex items-center justify-center">
+                    <i class="fa-solid fa-compact-disc text-amber-500 animate-spin" style="animation-duration: 4s;"></i>
+                </span>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h2 id="current-track-title" class="text-sm font-bold text-amber-100 truncate">Vinil Desligado</h2>
+                <p id="current-track-desc" class="text-[10px] text-amber-200/40 truncate">Clique na vitrola ou no livro para interagir</p>
+                
+                <div class="flex items-center gap-2 mt-1">
+                    <span id="track-time" class="text-[9px] font-mono text-amber-200/50">0:00</span>
+                    <div class="h-1 bg-white/10 rounded-full flex-1 overflow-hidden max-w-[120px]">
+                        <div id="track-progress" class="h-full bg-amber-500 w-0 transition-all duration-100"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4 justify-center w-full md:w-auto border-t border-b border-white/5 py-2 md:py-0 md:border-0">
+            <button id="btn-power" class="px-3 py-1.5 rounded-xl bg-[#ef4444]/20 border border-[#ef4444]/30 text-[#ef4444] hover:bg-[#ef4444]/30 active:scale-95 transition-all text-xs flex items-center gap-1.5 font-medium">
+                <i class="fa-solid fa-power-off"></i> <span>Tocar Registro</span>
+            </button>
+
+            <div class="flex items-center gap-2">
+                <i id="btn-mute" class="fa-solid fa-volume-high text-xs text-amber-200/60 cursor-pointer hover:text-white transition-all"></i>
+                <input id="slider-volume" type="range" min="0" max="100" value="70" class="w-16 md:w-20 accent-amber-500 bg-white/10 rounded-lg appearance-none h-1 cursor-pointer">
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 justify-end w-full md:w-auto">
+            <div class="flex items-center gap-2">
+                <button id="btn-open-album-ui" class="px-4 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 hover:bg-amber-500/20 active:scale-95 transition-all flex items-center gap-2 text-xs" title="Abrir Álbum de Aventuras">
+                    <i class="fa-solid fa-book-open"></i> <span>Abrir Livro</span>
+                </button>
+                <button id="btn-reset-cam" class="w-8 h-8 rounded-xl bg-white/5 border border-white/10 text-amber-100/60 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center" title="Resetar Câmera">
+                    <i class="fa-solid fa-compass text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <audio id="bg-audio" src="/assets/up_theme.mp3" loop></audio>
+
+    <div id="modal-album" class="hidden fixed inset-0 z-40 bg-black/95 backdrop-blur-md flex flex-col justify-between p-4 md:p-8 transition-all duration-500 overflow-y-auto">
+        <div class="flex justify-between items-center w-full border-b border-white/10 pb-4 shrink-0">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-book text-2xl text-amber-500 animate-pulse"></i>
+                <div>
+                    <h3 class="serif-title text-xl md:text-2xl text-amber-100">Nosso Livro de Aventuras</h3>
+                    <p class="text-xs text-amber-200/40">Clique nas fotografias para vê-las de perto</p>
+                </div>
+            </div>
+            <button id="btn-close-album" class="w-10 h-10 bg-white/5 hover:bg-white/10 rounded-full flex items-center justify-center text-white transition-all">
+                <i class="fa-solid fa-times text-lg"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 flex items-center justify-center py-6 my-2 w-full max-w-5xl mx-auto book-container">
+            <div class="w-full relative flex flex-col md:flex-row bg-[#4a2c11] p-3 md:p-5 rounded-2xl shadow-3xl border-4 border-[#dfa532]/90 min-h-[460px] md:min-h-[520px] transition-all">
+                
+                <div class="hidden md:block absolute left-1/2 top-0 bottom-0 w-8 -ml-4 z-10 book-spine"></div>
+
+                <div id="book-left-page" class="flex-1 page-paper rounded-l-xl p-6 md:p-8 flex flex-col justify-between relative border-r border-black/10"></div>
+
+                <div id="book-right-page" class="flex-1 page-paper rounded-r-xl p-6 md:p-8 flex flex-col justify-between relative border-l border-white/20"></div>
+
+                <button id="btn-prev-page" class="absolute left-2 md:-left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#bf953f] hover:bg-[#a67d2e] text-neutral-950 border-2 border-amber-200 flex items-center justify-center shadow-2xl transition-transform hover:scale-110 active:scale-95 z-20" title="Página Anterior">
+                    <i class="fa-solid fa-arrow-left text-sm font-bold"></i>
+                </button>
+                <button id="btn-next-page" class="absolute right-2 md:-right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#bf953f] hover:bg-[#a67d2e] text-neutral-950 border-2 border-amber-200 flex items-center justify-center shadow-2xl transition-transform hover:scale-110 active:scale-95 z-20" title="Próxima Página">
+                    <i class="fa-solid fa-arrow-right text-sm font-bold"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="text-center text-xs text-amber-200/30 border-t border-white/5 pt-4 shrink-0 flex items-center justify-center gap-3">
+            <span id="album-page-indicator" class="bg-black/40 px-3 py-1 rounded-full text-amber-200/60 font-mono text-xs">Pág. 1 de 3</span>
+            <span class="text-amber-500/80">🎈 🏡 Nosso Próprio Livro</span>
+        </div>
+    </div>
+
+    <div id="album-lightbox" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4 transition-all duration-300">
+        <button id="btn-close-lightbox" class="absolute top-6 right-6 w-12 h-12 bg-white/10 hover:bg-white/20 text-white rounded-full flex items-center justify-center text-xl transition-all">
+            <i class="fa-solid fa-times"></i>
+        </button>
+        
+        <div class="max-w-2xl w-full flex flex-col items-center">
+            <div class="polaroid-frame bg-[#fbfbf9] p-4 md:p-6 pb-12 md:pb-16 rounded-sm shadow-2xl max-w-lg w-full transform scale-95 transition-all" id="lightbox-card">
+                <div class="overflow-hidden rounded shadow-inner aspect-[4/3] bg-neutral-200">
+                    <img id="lightbox-img" src="" alt="Foto Ampliada" class="w-full h-full object-cover">
+                </div>
+                <h4 id="lightbox-caption" class="serif-title text-base md:text-xl text-neutral-800 text-center font-bold mt-5"></h4>
+                <p id="lightbox-note" class="handwritten text-xl md:text-3xl text-amber-950 leading-relaxed mt-4 px-2 border-t border-dashed border-neutral-300/80 pt-4 text-center"></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="canvas-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
+
+    <script>
+        // Dados das Páginas Reestruturadas conforme a Ideia Original do Dalton
+ // Banco de dados das aventuras do Dalton com os novos placeholders estruturados
+const albumPages = [
+    // LÂMINA 1: Introdução + Foto Solo 1
+    {
+        left: {
+            type: "intro",
+            title: "O Meu Começo",
+            subtitle: "As Aventuras Solitárias de Dalton",
+            content: "Antes de você entrar no meu mundo, minha vida era feita de rascunhos. Eu viajava, tirava fotos e vivia as minhas próprias expedições, mas sempre com a nítida sensação de que faltava o capítulo principal. Olhando para trás, vejo que tudo o que eu fazia era apenas uma preparação para encontrar você. (clique nas fotos para ver melhor)",
+            signature: "— Com amor, Dalton"
+        },
+        right: {
+            type: "photo",
+            img: "/assets/dalton_1.png",
+            fallback: "Dalton Solo 1",
+            caption: "Minhas memórias antigas 🌊",
+            note: "O mundo era grande e bonito, mas as fotos pareciam incompletas."
+        }
+    },
+    // LÂMINA 2: Foto Solo 2 + Foto Solo 3
+    {
+        left: {
+            type: "photo",
+            img: "/assets/dalton_2.png",
+            fallback: "Dalton Solo 2",
+            caption: "Caminhando por aí 🧭",
+            note: "Procurando novos horizontes e caminhos."
+        },
+        right: {
+            type: "photo",
+            img: "/assets/dalton_3.png",
+            fallback: "Dalton Solo 3",
+            caption: "Instantes guardados 📸",
+            note: "Cada registro solitário era apenas um rascunho do que viria."
+        }
+    },
+    // LÂMINA 3: Foto Solo 4 + Transição de Up
+    {
+        left: {
+            type: "photo",
+            img: "/assets/dalton_4.png",
+            fallback: "Dalton Solo 4",
+            caption: "Últimos Capítulos Solos 🍃",
+            note: "Mal sabia eu que a minha maior jornada estava prestes a começar."
+        },
+        right: {
+            type: "transition",
+            title: "Coisas que quero viver",
+            content: "Eu reservei esta página porque sabia que a vida só ganha cor de verdade quando dividimos os planos com quem amamos. Vire a página para ver o início da nossa história..."
+        }
+    },
+    // LÂMINA 4: Primeiros Encontros (Foto Casal 1 + Foto Casal 2)
+    {
+        left: {
+            type: "photo",
+            img: "/assets/casal_1.png",
+            fallback: "Primeiro Encontro 1",
+            caption: "Onde tudo começou 🗓️",
+            note: "Aquele friozinho na barriga do nosso primeiro encontro."
+        },
+        right: {
+            type: "photo",
+            img: "/assets/casal_2.png",
+            fallback: "Primeiro Encontro 2",
+            caption: "Primeiros sorrisos juntos ✨",
+            note: "A certeza de que eu não queria mais caminhar sozinho."
+        }
+    },
+    // LÂMINA 5: Estacionamento do Shopping + Rei do Matte
+    {
+        left: {
+            type: "photo",
+            img: "/assets/casal_shopping.png",
+            fallback: "Estacionamento do Shopping",
+            caption: "No Estacionamento do Shopping 🚗",
+            note: "Até os momentos mais simples e cotidianos ficam perfeitos com você."
+        },
+        right: {
+            type: "photo",
+            img: "/assets/casal_rei_do_matte.png",
+            fallback: "Rei do Matte",
+            caption: "Pão de Queijo & Cafezinho ☕",
+            note: "Nossa parada no Rei do Matte. Nossa melhor foto juntos."
+        }
+    },
+    // LÂMINA 6: Show da Aurora + Arrumando a Casinha
+    {
+        left: {
+            type: "photo",
+            img: "/assets/casal_show_aurora.png",
+            fallback: "Show da Aurora",
+            caption: "Com a Aurora no show! 🎤",
+            note: "A trilha sonora da nossa vida cantada ao vivo, pertinho de você."
+        },
+        right: {
+            type: "photo",
+            img: "/assets/casal_casinha.png",
+            fallback: "Arrumando a Casinha",
+            caption: "Montando nosso cantinho 🏡",
+            note: "Tijolo por tijolo, organizando o lugar onde os nossos sonhos moram."
+        }
+    },
+    // LÂMINA 7: Casamento + Família Completa (Projeções de Futuro)
+    {
+        left: {
+            type: "photo",
+            img: "/assets/casal_casamento.png",
+            fallback: "Nosso Casamento",
+            caption: "O Grande Dia 💍",
+            note: "O 'sim' mais fácil e feliz de toda a minha vida."
+        },
+        right: {
+            type: "photo",
+            img: "/assets/casal_familia.png",
+            fallback: "Nossa Família",
+            caption: "Nossa Aurora, Gatinhos & Cachorros 👨‍👩‍👧🐾",
+            note: "A nossa casa cheia de vida, com a nossa filhota Aurora correndo pela sala e nossos bichinhos."
+        }
+    },
+    // LÂMINA 8: Velhinhos (Final do Filme)
+    {
+        left: {
+            type: "photo",
+            img: "/assets/casal_velhinhos.png",
+            fallback: "Para Sempre",
+            caption: "Até o final da estrada 👵👴",
+            note: "Nós dois, velhinhos nas nossas cadeiras de balanço, lembrando de cada página que escrevemos juntos."
+        },
+        right: {
+            type: "transition",
+            title: "Obrigado pela aventura...",
+            content: "...Que o nosso livro nunca pare de ganhar novas páginas. Eu te amo para sempre! 🎈"
+        }
+    }
+];
+
+        let state = {
+            powerOn: false,
+            volume: 0.7,
+            lampOn: true,
+            timeElapsed: 0,
+            isMuted: false,
+            albumCurrentPage: 0
+        };
+
+        // Seletores DOM
+        const btnStart = document.getElementById('btn-start');
+        const loader = document.getElementById('loader');
+        const btnPower = document.getElementById('btn-power');
+        const sliderVolume = document.getElementById('slider-volume');
+        const btnMute = document.getElementById('btn-mute');
+        const btnResetCam = document.getElementById('btn-reset-cam');
+        const btnOpenAlbumUi = document.getElementById('btn-open-album-ui');
+        const modalAlbum = document.getElementById('modal-album');
+        const currentTrackTitle = document.getElementById('current-track-title');
+        const currentTrackDesc = document.getElementById('current-track-desc');
+        const trackTime = document.getElementById('track-time');
+        const trackProgress = document.getElementById('track-progress');
+        const pulseIndicator = document.getElementById('pulse-indicator');
+        const bgAudio = document.getElementById('bg-audio');
+
+        const bookLeftPage = document.getElementById('book-left-page');
+        const bookRightPage = document.getElementById('book-right-page');
+        const btnPrevPage = document.getElementById('btn-prev-page');
+        const btnNextPage = document.getElementById('btn-next-page');
+        const albumPageIndicator = document.getElementById('album-page-indicator');
+
+        const albumLightbox = document.getElementById('album-lightbox');
+        const btnCloseLightbox = document.getElementById('btn-close-lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+        const lightboxCaption = document.getElementById('lightbox-caption');
+        const lightboxNote = document.getElementById('lightbox-note');
+        const lightboxCard = document.getElementById('lightbox-card');
+
+        function renderAlbumPage() {
+            const pageData = albumPages[state.albumCurrentPage];
+            if (!pageData) return;
+
+            // Renderizar Página Esquerda
+            if (pageData.left.type === "intro") {
+                bookLeftPage.innerHTML = `
+                    <div class="h-full flex flex-col justify-between text-amber-950">
+                        <div>
+                            <span class="text-[9px] uppercase tracking-widest text-amber-700/80 font-bold block mb-1">Capítulo I</span>
+                            <h4 class="serif-title text-2xl md:text-3xl text-amber-900 font-bold mb-4 border-b border-amber-950/10 pb-2">${pageData.left.title}</h4>
+                            <p class="text-xs md:text-sm text-neutral-800 leading-relaxed font-semibold italic mb-3">${pageData.left.subtitle}</p>
+                            <p class="handwritten text-lg md:text-2xl text-amber-900/95 leading-snug mt-2">${pageData.left.content}</p>
+                        </div>
+                        <div class="text-right border-t border-dashed border-amber-900/15 pt-3">
+                            <span class="handwritten text-2xl md:text-3xl text-amber-950 font-bold block">${pageData.left.signature}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (pageData.left.type === "photo") {
+                bookLeftPage.innerHTML = renderPhotoPageMarkup(pageData.left, state.albumCurrentPage * 2 + 1);
+            }
+
+            // Renderizar Página Direita
+            if (pageData.right.type === "photo") {
+                bookRightPage.innerHTML = renderPhotoPageMarkup(pageData.right, state.albumCurrentPage * 2 + 2);
+            } else if (pageData.right.type === "transition") {
+                bookRightPage.innerHTML = `
+                    <div class="h-full flex flex-col justify-center items-center text-center text-amber-950 p-4 border-2 border-dashed border-[#dfa532]/40 rounded-lg">
+                        <span class="text-3xl mb-4">🎈 🏡 🗺️</span>
+                        <h4 class="serif-title text-xl md:text-2xl text-amber-900 font-bold mb-4 uppercase tracking-wider">${pageData.right.title}</h4>
+                        <p class="handwritten text-xl md:text-2xl text-amber-900/90 leading-relaxed">${pageData.right.content}</p>
+                    </div>
+                `;
+            }
+
+            btnPrevPage.style.opacity = state.albumCurrentPage === 0 ? "0.3" : "1";
+            btnPrevPage.style.pointerEvents = state.albumCurrentPage === 0 ? "none" : "auto";
+            btnNextPage.style.opacity = state.albumCurrentPage === albumPages.length - 1 ? "0.3" : "1";
+            btnNextPage.style.pointerEvents = state.albumCurrentPage === albumPages.length - 1 ? "none" : "auto";
+
+            albumPageIndicator.innerText = `Lâmina ${state.albumCurrentPage + 1} de ${albumPages.length}`;
+        }
+
+        function renderPhotoPageMarkup(data, pageNum) {
+            return `
+                <div class="h-full flex flex-col justify-between items-center text-neutral-800 cursor-pointer" onclick="openLightbox('${data.img}', '${data.caption.replace(/'/g, "\\'")}', '${data.note.replace(/'/g, "\\'")}')" title="Clique para ampliar">
+                    <div class="polaroid-frame w-full max-w-[240px] p-3 pb-8 bg-white rounded shadow-md transform rotate-[-1deg]">
+                        <div class="aspect-[4/3] bg-neutral-200 overflow-hidden rounded relative">
+                            <img src="${data.img}" alt="${data.caption}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x300/4a2c11/f59e0b?text=${data.fallback}'">
+                            <div class="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors flex items-center justify-center">
+                                <i class="fa-solid fa-magnifying-glass-plus text-white text-lg opacity-0 hover:opacity-100 transition-opacity"></i>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-center font-bold font-serif text-neutral-700 tracking-tight mt-3 uppercase">${data.caption}</p>
+                    </div>
+                    <div class="w-full mt-4 border-t border-dashed border-amber-900/10 pt-3">
+                        <p class="handwritten text-lg md:text-2xl text-amber-900 text-center leading-relaxed px-1">
+                            "${data.note}"
+                        </p>
+                    </div>
+                    <div class="text-[9px] text-amber-900/40 font-mono text-center w-full mt-1">pág. ${pageNum}</div>
+                </div>
+            `;
+        }
+
+        function openLightbox(imgUrl, caption, noteText) {
+            lightboxImg.src = imgUrl;
+            lightboxCaption.innerText = caption;
+            lightboxNote.innerText = noteText;
+            albumLightbox.classList.remove('hidden');
+            setTimeout(() => {
+                lightboxCard.style.transform = "rotate(0deg) scale(1.05)";
+            }, 50);
+        }
+
+        function closeLightbox() {
+            lightboxCard.style.transform = "rotate(1deg) scale(0.95)";
+            setTimeout(() => {
+                albumLightbox.classList.add('hidden');
+            }, 150);
+        }
+
+        window.openLightbox = openLightbox;
+
+        // Elementos 3D
+        const container = document.getElementById('canvas-container');
+        let scene, camera, renderer, controls;
+        let vinylMesh, toneArmGroup;
+        let ambientLight, lampSpotLight, lampBulbMesh;
+        let plantLeaves = [];
+        let coffeeSteamParticles, soundWavesParticles;
+        let bookMesh;
+
+        function init3D() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color('#0b0a0c');
+            scene.fog = new THREE.FogExp2('#0b0a0c', 0.07);
+
+            const aspect = container.clientWidth / container.clientHeight;
+            camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 100);
+            resetCamera();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.05;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2 - 0.05;
+            controls.minDistance = 4.5;
+            controls.maxDistance = 15;
+
+            buildDiorama();
+            setupLights();
+            setupEnvironmentEffects();
+
+            window.addEventListener('click', onDocumentMouseDown, false);
+            window.addEventListener('touchstart', onDocumentTouchStart, { passive: false });
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function resetCamera() {
+            camera.position.set(4.8, 4.5, 6.2);
+            if (controls) controls.target.set(0.2, 0.3, 0);
+        }
+
+        function setupLights() {
+            ambientLight = new THREE.AmbientLight('#1d1c25', 1.2);
+            scene.add(ambientLight);
+
+            const moonLight = new THREE.DirectionalLight('#c3e0e5', 0.5);
+            moonLight.position.set(5, 8, 3);
+            scene.add(moonLight);
+
+            lampSpotLight = new THREE.SpotLight('#ffa44f', 4.5, 9, Math.PI / 4, 0.6, 1);
+            lampSpotLight.position.set(1.4, 3.2, -1.8);
+            lampSpotLight.castShadow = true;
+            lampSpotLight.shadow.mapSize.width = 1024;
+            lampSpotLight.shadow.mapSize.height = 1024;
+            lampSpotLight.shadow.bias = -0.001;
+            scene.add(lampSpotLight);
+
+            const targetObj = new THREE.Object3D();
+            targetObj.position.set(0.1, 0.7, -0.2);
+            scene.add(targetObj);
+            lampSpotLight.target = targetObj;
+        }
+
+        function buildDiorama() {
+            // Mesa Redonda Jacarandá
+            const tableGeo = new THREE.CylinderGeometry(3.6, 3.6, 0.4, 40);
+            const tableMat = new THREE.MeshStandardMaterial({ color: '#2b1b17', roughness: 0.6, metalness: 0.1 });
+            const table = new THREE.Mesh(tableGeo, tableMat);
+            table.position.y = -0.2;
+            table.receiveShadow = true;
+            scene.add(table);
+
+            const legGeo = new THREE.CylinderGeometry(0.3, 0.3, 4, 16);
+            const leg = new THREE.Mesh(legGeo, tableMat);
+            leg.position.y = -2.2;
+            scene.add(leg);
+
+            // Vitrola de Vinil
+            const playerBaseGeo = new THREE.BoxGeometry(2.4, 0.6, 2.0);
+            const playerBaseMat = new THREE.MeshStandardMaterial({ color: '#9c6644', roughness: 0.4, metalness: 0.2 });
+            const playerBase = new THREE.Mesh(playerBaseGeo, playerBaseMat);
+            playerBase.position.set(-0.5, 0.3, -0.4);
+            playerBase.castShadow = true;
+            playerBase.receiveShadow = true;
+            playerBase.name = "turntable-base";
+            scene.add(playerBase);
+
+            const playerTopGeo = new THREE.BoxGeometry(2.2, 0.04, 1.8);
+            const playerTopMat = new THREE.MeshStandardMaterial({ color: '#1f1e22', roughness: 0.5, metalness: 0.85 });
+            const playerTop = new THREE.Mesh(playerTopGeo, playerTopMat);
+            playerTop.position.set(-0.5, 0.61, -0.4);
+            scene.add(playerTop);
+
+            const platterGeo = new THREE.CylinderGeometry(0.75, 0.75, 0.06, 36);
+            const platterMat = new THREE.MeshStandardMaterial({ color: '#2d2c30', metalness: 0.8, roughness: 0.3 });
+            const platter = new THREE.Mesh(platterGeo, platterMat);
+            platter.position.set(-0.8, 0.65, -0.4);
+            platter.castShadow = true;
+            scene.add(platter);
+
+            const spindleGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.15, 8);
+            const spindleMat = new THREE.MeshStandardMaterial({ color: '#999', metalness: 0.9, roughness: 0.1 });
+            const spindle = new THREE.Mesh(spindleGeo, spindleMat);
+            spindle.position.set(-0.8, 0.72, -0.4);
+            scene.add(spindle);
+
+            // Disco de Vinil Principal
+            const vinylGroup = new THREE.Group();
+            vinylGroup.position.set(-0.8, 0.69, -0.4);
+
+            const recordGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.02, 32);
+            const recordMat = new THREE.MeshStandardMaterial({ color: '#161518', roughness: 0.6, metalness: 0.5 });
+            vinylMesh = new THREE.Mesh(recordGeo, recordMat);
+            vinylMesh.castShadow = true;
+            vinylMesh.name = "vinyl-record";
+            vinylGroup.add(vinylMesh);
+
+            // Miolo central - Azul Lúdico
+            const labelGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.024, 24);
+            const labelMat = new THREE.MeshStandardMaterial({ color: '#74b9ff', roughness: 0.7 });
+            const activeVinylLabelMesh = new THREE.Mesh(labelGeo, labelMat);
+            activeVinylLabelMesh.position.y = 0.005;
+            vinylGroup.add(activeVinylLabelMesh);
+
+            scene.add(vinylGroup);
+
+            // Braço da Agulha (Tonearm)
+            toneArmGroup = new THREE.Group();
+            toneArmGroup.position.set(0.2, 0.62, -1.0);
+
+            const armBaseGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16);
+            const armBaseMat = new THREE.MeshStandardMaterial({ color: '#2b2a2e', metalness: 0.7 });
+            const armBase = new THREE.Mesh(armBaseGeo, armBaseMat);
+            armBase.position.y = 0.04;
+            toneArmGroup.add(armBase);
+
+            const armPoleGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.25, 8);
+            const armPole = new THREE.Mesh(armPoleGeo, spindleMat);
+            armPole.position.y = 0.15;
+            toneArmGroup.add(armPole);
+
+            const armRodGroup = new THREE.Group();
+            armRodGroup.position.set(0, 0.26, 0);
+            armRodGroup.name = "rod";
+
+            const rodGeo = new THREE.CylinderGeometry(0.012, 0.012, 1.1, 12);
+            rodGeo.rotateX(Math.PI / 2);
+            rodGeo.translate(0, 0, 0.4);
+            const rod = new THREE.Mesh(rodGeo, spindleMat);
+            armRodGroup.add(rod);
+
+            const cartridgeGeo = new THREE.BoxGeometry(0.07, 0.05, 0.14);
+            const cartridgeMat = new THREE.MeshStandardMaterial({ color: '#74b9ff', roughness: 0.4 });
+            const cartridge = new THREE.Mesh(cartridgeGeo, cartridgeMat);
+            cartridge.position.set(0, -0.04, 0.95);
+            armRodGroup.add(cartridge);
+
+            toneArmGroup.add(armRodGroup);
+            toneArmGroup.rotation.y = -0.55;
+            scene.add(toneArmGroup);
+
+            // Botões decorativos da Vitrola
+            const knobGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12);
+            const knobMat = new THREE.MeshStandardMaterial({ color: '#161518', roughness: 0.3 });
+            const knob = new THREE.Mesh(knobGeo, knobMat);
+            knob.position.set(0.3, 0.64, 0.2);
+            knob.name = "knob-volume";
+            scene.add(knob);
+
+            const toggleGeo = new THREE.CylinderGeometry(0.01, 0.01, 0.08, 8);
+            toggleGeo.translate(0, 0.04, 0);
+            const toggle = new THREE.Mesh(toggleGeo, spindleMat);
+            toggle.position.set(-0.1, 0.63, 0.2);
+            toggle.rotation.z = 0.4;
+            toggle.name = "switch-power";
+            scene.add(toggle);
+
+            // 5. O LIVRO DE AVENTURAS DO DALTON (Estilo Up - Marrom rústico)
+            bookMesh = buildOurAdventureBook();
+            bookMesh.position.set(1.1, 0.22, 0.6);
+            bookMesh.rotation.y = -Math.PI / 4 - 0.2;
+            bookMesh.castShadow = true;
+            bookMesh.receiveShadow = true;
+            scene.add(bookMesh);
+
+            buildPlant();
+            buildCoffeeMug();
+            buildDeskLamp();
+        }
+
+        function buildOurAdventureBook() {
+            const bookGroup = new THREE.Group();
+            const width = 1.3, height = 0.22, depth = 1.6;
+
+            const coverCanvas = document.createElement('canvas');
+            coverCanvas.width = 512;
+            coverCanvas.height = 512;
+            const ctx = coverCanvas.getContext('2d');
+
+            // Fundo de couro marrom vintage tradicional (Up Style)
+            ctx.fillStyle = '#4a2c11';
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Bordas decorativas costuradas em bege/dourado
+            ctx.strokeStyle = '#dfa532';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(35, 35, 442, 442);
+
+            // Elemento Central: Desenho conceitual da Casinha e Balões
+            ctx.fillStyle = '#e74c3c'; // Balão vermelho principal
+            ctx.beginPath(); ctx.arc(256, 270, 35, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#f1c40f'; // Balão amarelo
+            ctx.beginPath(); ctx.arc(226, 290, 30, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#3498db'; // Balão azul
+            ctx.beginPath(); ctx.arc(286, 290, 30, 0, Math.PI*2); ctx.fill();
+
+            // Cordas dos balões se unindo
+            ctx.strokeStyle = '#dfa532';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(256, 305); ctx.lineTo(256, 360);
+            ctx.moveTo(226, 320); ctx.lineTo(256, 360);
+            ctx.moveTo(286, 320); ctx.lineTo(256, 360);
+            ctx.stroke();
+
+            // Pequena silhueta da Casa do Carl e da Ellie abaixo
+            ctx.fillStyle = '#f5efe2';
+            ctx.fillRect(236, 360, 40, 30); // Corpo da casa
+            ctx.fillStyle = '#d35400';
+            ctx.beginPath(); // Telhado
+            ctx.moveTo(226, 360); ctx.lineTo(256, 335); ctx.lineTo(286, 360);
+            ctx.closePath(); ctx.fill();
+
+            // Texto do Livro em Letras Garrafais Elegantes
+            ctx.fillStyle = '#fce59e';
+            ctx.font = 'bold 24px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText("NOSSO LIVRO DE", 256, 110);
+            
+            ctx.fillStyle = '#dfa532';
+            ctx.font = 'italic bold 34px Georgia, serif';
+            ctx.fillText("Aventuras", 256, 160);
+
+            const coverTexture = new THREE.CanvasTexture(coverCanvas);
+            const coverMat = new THREE.MeshStandardMaterial({ map: coverTexture, roughness: 0.4 });
+            const pagesMat = new THREE.MeshStandardMaterial({ color: '#f7f1e3', roughness: 0.8 });
+            const darkLeatherMat = new THREE.MeshStandardMaterial({ color: '#2b1b17', roughness: 0.5 });
+
+            const materials = [darkLeatherMat, darkLeatherMat, coverMat, darkLeatherMat, darkLeatherMat, pagesMat];
+            const mainBook = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), materials);
+            mainBook.name = "adventure-book";
+            bookGroup.add(mainBook);
+
+            // Laço de fita
+            const ribbonGeo = new THREE.BoxGeometry(0.12, 0.01, 0.4);
+            const ribbonMat = new THREE.MeshStandardMaterial({ color: '#e74c3c', roughness: 0.6 });
+            const ribbon = new THREE.Mesh(ribbonGeo, ribbonMat);
+            ribbon.position.set(0.2, -0.01, 0.9);
+            ribbon.rotation.x = 0.15;
+            bookGroup.add(ribbon);
+
+            return bookGroup;
+        }
+
+        function buildPlant() {
+            const plantGroup = new THREE.Group();
+            plantGroup.position.set(-2.0, 0, 1.6);
+            const potGeo = new THREE.CylinderGeometry(0.32, 0.22, 0.55, 8);
+            const potMat = new THREE.MeshStandardMaterial({ color: '#c5a080', roughness: 0.8 });
+            const pot = new THREE.Mesh(potGeo, potMat);
+            pot.position.y = 0.275; pot.castShadow = true; plantGroup.add(pot);
+
+            const dirtGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.04, 8);
+            const dirtMat = new THREE.MeshStandardMaterial({ color: '#312117', roughness: 1.0 });
+            const dirt = new THREE.Mesh(dirtGeo, dirtMat);
+            dirt.position.y = 0.54; plantGroup.add(dirt);
+
+            const leafGeo = new THREE.BoxGeometry(0.08, 0.65, 0.01);
+            leafGeo.translate(0, 0.3, 0);
+            const leafMat = new THREE.MeshStandardMaterial({ color: '#2d4a36', roughness: 0.7 });
+
+            for (let i = 0; i < 4; i++) {
+                const leaf = new THREE.Mesh(leafGeo, leafMat);
+                leaf.position.set(0, 0.54, 0);
+                leaf.rotation.x = 0.3 + Math.random() * 0.5;
+                leaf.rotation.y = i * (Math.PI / 2);
+                plantGroup.add(leaf);
+                plantLeaves.push(leaf);
+            }
+            scene.add(plantGroup);
+        }
+
+        function buildCoffeeMug() {
+            const mugGroup = new THREE.Group();
+            mugGroup.position.set(2.0, 0, -0.2);
+            const mugGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.38, 16);
+            const mugMat = new THREE.MeshStandardMaterial({ color: '#326673', roughness: 0.2 });
+            const mug = new THREE.Mesh(mugGeo, mugMat);
+            mug.position.y = 0.19; mug.castShadow = true; mugGroup.add(mug);
+
+            const handleGeo = new THREE.TorusGeometry(0.09, 0.024, 8, 16, Math.PI);
+            handleGeo.rotateZ(-Math.PI/2);
+            const handle = new THREE.Mesh(handleGeo, mugMat);
+            handle.position.set(0.15, 0.19, 0); mugGroup.add(handle);
+
+            const liquidGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.02, 16);
+            const liquidMat = new THREE.MeshStandardMaterial({ color: '#2b160c', roughness: 0.1 });
+            const liquid = new THREE.Mesh(liquidGeo, liquidMat);
+            liquid.position.y = 0.36; mugGroup.add(liquid);
+            scene.add(mugGroup);
+        }
+
+        function buildDeskLamp() {
+            const lampGroup = new THREE.Group();
+            lampGroup.position.set(2.0, 0, -1.8);
+            const baseGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 16);
+            const baseMat = new THREE.MeshStandardMaterial({ color: '#161518', roughness: 0.4 });
+            const base = new THREE.Mesh(baseGeo, baseMat);
+            base.position.y = 0.025; lampGroup.add(base);
+
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(-0.2, 1.2, 0.1),
+                new THREE.Vector3(-0.5, 2.5, 0.2)
+            ]);
+            const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.035, 8, false);
+            const metalMat = new THREE.MeshStandardMaterial({ color: '#cc9e43', metalness: 0.8, roughness: 0.2 });
+            const tube = new THREE.Mesh(tubeGeo, metalMat); lampGroup.add(tube);
+
+            const shadeGeo = new THREE.CylinderGeometry(0.18, 0.42, 0.5, 16, 1, true);
+            shadeGeo.rotateX(Math.PI / 6);
+            const shadeMat = new THREE.MeshStandardMaterial({ color: '#161518', roughness: 0.4, side: THREE.DoubleSide });
+            const shade = new THREE.Mesh(shadeGeo, shadeMat);
+            shade.position.set(-0.5, 2.6, 0.25); shade.name = "lamp-shade"; lampGroup.add(shade);
+
+            const bulbGeo = new THREE.SphereGeometry(0.1, 12, 12);
+            lampBulbMesh = new THREE.MeshBasicMaterial({ color: '#ffeaad' });
+            const bulb = new THREE.Mesh(bulbGeo, lampBulbMesh);
+            bulb.position.set(-0.5, 2.45, 0.3); lampGroup.add(bulb);
+            scene.add(lampGroup);
+        }
+
+        function setupEnvironmentEffects() {
+            const steamCount = 10;
+            const steamGeo = new THREE.BufferGeometry();
+            const positions = new Float32Array(steamCount * 3);
+            for(let i=0; i<steamCount; i++) {
+                positions[i*3] = 2.0 + (Math.random()-0.5)*0.1;
+                positions[i*3+1] = 0.4 + Math.random()*0.6;
+                positions[i*3+2] = -0.2 + (Math.random()-0.5)*0.1;
+            }
+            steamGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const steamMat = new THREE.PointsMaterial({
+                color: '#ffece0', size: 0.05, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending
+            });
+            coffeeSteamParticles = new THREE.Points(steamGeo, steamMat);
+            scene.add(coffeeSteamParticles);
+
+            const noteCount = 15;
+            const noteGeo = new THREE.BufferGeometry();
+            const notePositions = new Float32Array(noteCount * 3);
+            for(let i=0; i<noteCount; i++) {
+                notePositions[i*3] = -0.8 + (Math.random()-0.5)*1.2;
+                notePositions[i*3+1] = 0.7 + Math.random()*1.5;
+                notePositions[i*3+2] = -0.4 + (Math.random()-0.5)*1.2;
+            }
+            noteGeo.setAttribute('position', new THREE.BufferAttribute(notePositions, 3));
+            const noteMat = new THREE.PointsMaterial({
+                color: '#ff7675', size: 0.07, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending
+            });
+            soundWavesParticles = new THREE.Points(noteGeo, noteMat);
+            scene.add(soundWavesParticles);
+        }
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        function handleInteraction(clientX, clientY) {
+            mouse.x = (clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+            if (intersects.length > 0) {
+                const hitObj = intersects[0].object;
+
+                if (hitObj.name === "vinyl-record" || hitObj.name === "switch-power" || hitObj.name === "turntable-base") {
+                    togglePowerState();
+                } else if (hitObj.name === "adventure-book" || hitObj.parent.name === "adventure-book") {
+                    openDaltonsAlbum();
+                } else if (hitObj.name === "lamp-shade") {
+                    toggleLamp();
+                }
+            }
+        }
+
+        function onDocumentMouseDown(event) {
+            if (event.target.tagName !== 'CANVAS') return;
+            handleInteraction(event.clientX, event.clientY);
+        }
+
+        function onDocumentTouchStart(event) {
+            if (event.target.tagName !== 'CANVAS') return;
+            if (event.touches.length === 1) {
+                const touch = event.touches[0];
+                handleInteraction(touch.clientX, touch.clientY);
+            }
+        }
+
+        function togglePowerState() {
+            state.powerOn = !state.powerOn;
+            const toggle = scene.getObjectByName("switch-power");
+
+            if (state.powerOn) {
+                if (toggle) toggle.rotation.z = -0.4;
+                btnPower.classList.replace('bg-[#ef4444]/20', 'bg-amber-500/20');
+                btnPower.classList.replace('text-[#ef4444]', 'text-amber-400');
+                btnPower.classList.replace('border-[#ef4444]/30', 'border-amber-400/40');
+                pulseIndicator.classList.replace('bg-amber-500', 'bg-emerald-500');
+                pulseIndicator.classList.add('animate-ping');
+
+                currentTrackTitle.innerText = "Married Life (Música Tema)";
+                currentTrackDesc.innerText = "Up: Altas Aventuras 🎈";
+
+                bgAudio.play().catch(err => console.log("Áudio bloqueado:", err));
+            } else {
+                if (toggle) toggle.rotation.z = 0.4;
+                btnPower.classList.replace('bg-amber-500/20', 'bg-[#ef4444]/20');
+                btnPower.classList.replace('text-amber-400', 'text-[#ef4444]');
+                btnPower.classList.replace('border-amber-400/40', 'border-[#ef4444]/30');
+                pulseIndicator.classList.replace('bg-emerald-500', 'bg-amber-500');
+                pulseIndicator.classList.remove('animate-ping');
+
+                currentTrackTitle.innerText = "Vinil Desligado";
+                currentTrackDesc.innerText = "Clique na vitrola ou no livro para interagir";
+
+                bgAudio.pause();
+            }
+        }
+
+        function toggleLamp() {
+            state.lampOn = !state.lampOn;
+            lampSpotLight.visible = state.lampOn;
+            if (state.lampOn) {
+                lampBulbMesh.color.setHex(0xffeaad);
+            } else {
+                lampBulbMesh.color.setHex(0x1a1a1a);
+            }
+        }
+
+        function openDaltonsAlbum() {
+            renderAlbumPage();
+            modalAlbum.classList.remove('hidden');
+        }
+
+        function onWindowResize() {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        btnStart.addEventListener('click', () => {
+            loader.style.opacity = '0';
+            setTimeout(() => loader.style.display = 'none', 700);
+            if (state.powerOn) bgAudio.play();
+        });
+
+        btnPower.addEventListener('click', togglePowerState);
+        btnResetCam.addEventListener('click', resetCamera);
+        btnOpenAlbumUi.addEventListener('click', openDaltonsAlbum);
+        document.getElementById('btn-close-album').addEventListener('click', () => modalAlbum.classList.add('hidden'));
+
+        btnPrevPage.addEventListener('click', () => {
+            if (state.albumCurrentPage > 0) {
+                state.albumCurrentPage--;
+                renderAlbumPage();
+            }
+        });
+
+        btnNextPage.addEventListener('click', () => {
+            if (state.albumCurrentPage < albumPages.length - 1) {
+                state.albumCurrentPage++;
+                renderAlbumPage();
+            }
+        });
+
+        btnCloseLightbox.addEventListener('click', closeLightbox);
+        albumLightbox.addEventListener('click', (e) => { if (e.target === albumLightbox) closeLightbox(); });
+
+        sliderVolume.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value) / 100;
+            state.volume = val;
+            bgAudio.volume = val;
+            const knob = scene.getObjectByName("knob-volume");
+            if (knob) knob.rotation.y = val * Math.PI * 1.5;
+        });
+
+        btnMute.addEventListener('click', () => {
+            state.isMuted = !state.isMuted;
+            if (state.isMuted) {
+                btnMute.className = "fa-solid fa-volume-xmark text-xs text-[#ef4444] cursor-pointer";
+                bgAudio.muted = true;
+            } else {
+                btnMute.className = "fa-solid fa-volume-high text-xs text-amber-200/60 cursor-pointer";
+                bgAudio.muted = false;
+            }
+        });
+
+        let clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            if (state.powerOn && vinylMesh) {
+                vinylMesh.parent.rotation.y += 0.055;
+            }
+
+            const targetRot = state.powerOn ? 0.06 : -0.55;
+            if (toneArmGroup) {
+                toneArmGroup.rotation.y += (targetRot - toneArmGroup.rotation.y) * 0.06;
+                const rod = toneArmGroup.getObjectByName("rod");
+                if (rod) {
+                    rod.rotation.x = state.powerOn ? Math.sin(elapsedTime * 9) * 0.004 : 0;
+                }
+            }
+
+            plantLeaves.forEach((leaf, i) => {
+                leaf.rotation.x += Math.sin(elapsedTime + i) * 0.0012;
+                leaf.rotation.z += Math.cos(elapsedTime * 0.5 + i) * 0.001;
+            });
+
+            if (coffeeSteamParticles) {
+                const posAttr = coffeeSteamParticles.geometry.attributes.position;
+                for(let i=0; i<posAttr.count; i++) {
+                    let y = posAttr.getY(i); y += 0.005;
+                    if (y > 1.8) {
+                        y = 0.4;
+                        posAttr.setX(i, 2.0 + (Math.random()-0.5)*0.1);
+                        posAttr.setZ(i, -0.2 + (Math.random()-0.5)*0.1);
+                    }
+                    posAttr.setY(i, y);
+                }
+                posAttr.needsUpdate = true;
+            }
+
+            if (soundWavesParticles) {
+                const posAttr = soundWavesParticles.geometry.attributes.position;
+                const mat = soundWavesParticles.material;
+
+                if (state.powerOn) {
+                    mat.opacity = Math.sin(elapsedTime * 2.5) * 0.35 + 0.45;
+                    for(let i=0; i<posAttr.count; i++) {
+                        let y = posAttr.getY(i); y += 0.008;
+                        if (y > 2.2) {
+                            y = 0.7;
+                            posAttr.setX(i, -0.8 + (Math.random()-0.5)*1.2);
+                            posAttr.setZ(i, -0.4 + (Math.random()-0.5)*1.2);
+                        }
+                        posAttr.setY(i, y);
+                    }
+                    posAttr.needsUpdate = true;
+                } else {
+                    mat.opacity = Math.max(0, mat.opacity - 0.04);
+                }
+            }
+
+            // Atualização do Tempo de Áudio Baseado na Tag HTML5
+            if (state.powerOn && bgAudio) {
+                const min = Math.floor(bgAudio.currentTime / 60);
+                const sec = Math.floor(bgAudio.currentTime % 60);
+                trackTime.innerText = `${min}:${sec < 10 ? '0' + sec : sec}`;
+                const pct = (bgAudio.currentTime / bgAudio.duration) * 100;
+                trackProgress.style.width = `${pct || 0}%`;
+            }
+
+            if (controls) controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            init3D();
+            animate();
+        }
+    </script>
+</body>
+</html>
